@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#e9edf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f151c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Post media saver</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f5bff'/%3E%3Cpath d='M32 15v24m0 0 10-10M32 39 22 29M18 48h28' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+@layer reset, base, ui;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(body, h1, h2, p, ul, ol) { margin: 0; padding: 0; }
+  :where(ul) { list-style: none; }
+  :where(button, input, textarea) { font: inherit; color: inherit; }
+  :where(svg) { display: block; flex: none; }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#e9edf2, #0f151c);
+    --card: light-dark(#fbfcfd, #19222c);
+    --sunk: light-dark(#dde3ea, #121a22);
+    --line: light-dark(#c5ceda, #2b3846);
+    --ink: light-dark(#14202e, #e8eef5);
+    --muted: light-dark(#53657a, #98a8ba);
+    --cobalt: light-dark(#2f5bff, #7a98ff);
+    --on-cobalt: light-dark(#fff, #0b1020);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 1rem/1.5 var(--sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--paper);
+    color: var(--ink);
+    padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+             max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+  main { width: min(100%, 62rem); margin-inline: auto; display: grid; gap: 1.5rem; }
+  :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+}
+
+@layer ui {
+  .i { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .brand { display: flex; align-items: center; gap: .9rem; }
+  .logo { width: 3.25rem; height: 3.25rem; }
+  h1 { font: 600 clamp(1.5rem, 1.1rem + 2vw, 2.25rem)/1.15 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+  .lede { color: var(--muted); max-width: 52ch; margin-top: .2rem; text-wrap: pretty; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 1.25rem; padding: 1rem; display: grid; gap: 1rem; }
+  .panel:not(:has(#m-url:checked)) [data-pane="url"],
+  .panel:has(#m-url:checked) [data-pane="src"] { display: none; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; background: var(--sunk); border-radius: .9rem; position: relative;
+    & input { position: absolute; opacity: 0; pointer-events: none; }
+    & label { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; border-radius: .7rem; cursor: pointer; font-weight: 600; color: var(--muted); transition: background .2s, color .2s; }
+    & input:checked + label { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+    & input:focus-visible + label { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+  }
+
+  .pane { display: grid; gap: .75rem; }
+  .field { display: grid; gap: .35rem; }
+  .field > span { font-weight: 600; font-size: .9rem; }
+  textarea, input[type="url"], input[type="text"] { width: 100%; background: var(--sunk); border: 1px solid var(--line); border-radius: .75rem; padding: .75rem .9rem; }
+  textarea { min-height: 9rem; max-height: 18rem; resize: vertical; field-sizing: content; font: .8rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .hint { color: var(--muted); font-size: .875rem; text-wrap: pretty; }
+  .help { font-size: .9rem; color: var(--muted);
+    & summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+    & ol { padding-left: 1.25rem; margin-top: .5rem; display: grid; gap: .25rem; }
+  }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+  .row .left { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .check { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; accent-color: var(--cobalt); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--card); font-weight: 600; text-decoration: none; cursor: pointer; transition: translate .12s, background .2s;
+    &:hover { background: var(--sunk); }
+    &:active { translate: 0 1px; }
+    &:disabled { opacity: .55; cursor: progress; }
+    &.primary { background: var(--cobalt); color: var(--on-cobalt); border-color: transparent; }
+    &.primary:hover { background: color-mix(in oklab, var(--cobalt) 88%, var(--ink)); }
+    &.square { padding: 0; width: 2.75rem; }
+  }
+
+  #results { display: grid; gap: 1rem; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+  h2 { font: 600 1.25rem/1.2 var(--serif); }
+  .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 1rem; padding: 1.25rem; color: var(--muted); max-width: 60ch; }
+
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: .5rem; display: grid; gap: .6rem; align-content: start; }
+  .thumb { aspect-ratio: 4 / 3; background: var(--sunk); border-radius: .35rem; overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: .875rem;
+    & > :is(img, video) { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; }
+    & > video { object-fit: contain; background: #000; }
+    &[data-err]::after { content: attr(data-err); }
+  }
+  .meta { display: flex; align-items: center; gap: .5rem; min-width: 0; padding-inline: .25rem; }
+  .kind { display: inline-flex; align-items: center; gap: .35rem; flex: none; padding: .15rem .55rem .15rem .4rem; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--cobalt); background: color-mix(in oklab, var(--cobalt) 14%, transparent);
+    & .i { width: .95rem; height: .95rem; }
+  }
+  .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .8rem; }
+  .actions { display: flex; gap: .4rem; }
+  .actions .primary { flex: 1; }
+
+  .note { color: var(--muted); font-size: .85rem; max-width: 70ch; text-wrap: pretty; }
+
+  #toast { margin: 0; inset: auto auto max(1rem, env(safe-area-inset-bottom)) 50%; translate: -50% 0; width: max-content; max-width: min(92vw, 26rem);
+    padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); color: var(--ink); font-size: .9rem; box-shadow: 0 6px 24px rgb(0 0 0 / .25);
+    opacity: 0; transition: opacity .25s, display .25s allow-discrete, overlay .25s allow-discrete;
+    &:popover-open { opacity: 1; @starting-style { opacity: 0; } }
+  }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9.5 4V3h5v1M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9.5 5 2.5-5 2.5z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+</svg>
+
+<main>
+  <header class="brand">
+    <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Post media saver logo">
+      <rect width="64" height="64" rx="18" fill="#2f5bff"/>
+      <rect x="12" y="12" width="40" height="40" rx="8" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+      <path d="M32 18v21m0 0 9-9M32 39l-9-9M22 47h20" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>Post media saver</h1>
+      <p class="lede">Pull the photos and videos out of a Facebook post and save them to this device.</p>
+    </div>
+  </header>
+
+  <section class="panel" aria-label="Find media">
+    <div class="tabs" role="radiogroup" aria-label="Input method">
+      <input type="radio" name="mode" id="m-src" checked>
+      <label for="m-src"><svg class="i"><use href="#i-code"/></svg>Page source</label>
+      <input type="radio" name="mode" id="m-url">
+      <label for="m-url"><svg class="i"><use href="#i-link"/></svg>Post link</label>
+    </div>
+
+    <div class="pane" data-pane="src">
+      <label class="field">
+        <span>Page source or direct media link</span>
+        <textarea id="src" spellcheck="false" placeholder="Paste the post’s page source here"></textarea>
+      </label>
+      <details class="help">
+        <summary>How do I get the page source?</summary>
+        <ol>
+          <li>Open the post in your browser. Sign in first if you need to, so you see the media you normally see.</li>
+          <li>On a computer, press Ctrl+U (Cmd+Option+U on a Mac). On Android Chrome, type view-source: in front of the address.</li>
+          <li>Select all, copy, and paste it into the box above.</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="pane" data-pane="url">
+      <label class="field">
+        <span>Post link</span>
+        <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.facebook.com/…">
+      </label>
+      <p class="hint">Works on public posts only. The link is sent to free CORS proxies, and Facebook may still show a login page instead of the post. If nothing is found, use Page source.</p>
+    </div>
+
+    <div class="row">
+      <div class="left">
+        <button class="btn" id="paste" type="button"><svg class="i"><use href="#i-paste"/></svg>Paste and find</button>
+        <label class="check"><input type="checkbox" id="small">Include small images</label>
+      </div>
+      <button class="btn primary" id="go" type="button">Find media</button>
+    </div>
+  </section>
+
+  <section id="results" hidden aria-live="polite">
+    <div class="bar" id="bar">
+      <h2 id="count"></h2>
+      <button class="btn primary" id="all" type="button"><svg class="i"><use href="#i-down"/></svg>Save all</button>
+    </div>
+    <p class="empty" id="empty" hidden>Nothing to save in that text. Check that you copied the whole page source from a post you can open, or paste a direct link to a photo or video file.</p>
+    <ul id="grid"></ul>
+  </section>
+
+  <p class="note">Save only media you own or have permission to use. This tool does not sign in or get around privacy settings. Facebook’s file links expire, so save soon after you find them.</p>
+</main>
+
+<template id="card">
+  <li class="card">
+    <div class="thumb"></div>
+    <div class="meta">
+      <span class="kind"><svg class="i"><use href="#i-image"/></svg><span class="kind-text"></span></span>
+      <span class="name"></span>
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="button" data-act="save"><svg class="i"><use href="#i-down"/></svg>Save</button>
+      <button class="btn square" type="button" data-act="share" aria-label="Share or save to Gallery" hidden><svg class="i"><use href="#i-share"/></svg></button>
+      <button class="btn square" type="button" data-act="copy" aria-label="Copy link"><svg class="i"><use href="#i-copy"/></svg></button>
+      <a class="btn square" target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab"><svg class="i"><use href="#i-open"/></svg></a>
+    </div>
+  </li>
+</template>
+
+<div id="toast" popover="manual" role="status"></div>
+
+<script type="module">
+const $ = (sel, root = document) => root.querySelector(sel);
+const grid = $('#grid'), results = $('#results'), tpl = $('#card'), toastEl = $('#toast');
+const cards = new WeakMap();
+let items = [];
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const CAN_SHARE_FILES = !!navigator.canShare?.({ files: [new File([''], 'a.txt', { type: 'text/plain' })] });
+
+let toastTimer;
+function toast(message) {
+  toastEl.textContent = message;
+  if (!toastEl.matches(':popover-open')) toastEl.showPopover();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.hidePopover(), 4200);
+}
+
+/* ---------- finding media in text ---------- */
+const unescapeText = s => s
+  .replaceAll('\\/', '/')
+  .replace(/\\u([\da-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replaceAll('&amp;', '&');
+
+const FIELDS = [
+  ['HD', /"(?:hd_src(?:_no_ratelimit)?|playable_url_quality_hd|browser_native_hd_url)"\s*:\s*"(https?:[^"]+)"/g],
+  ['SD', /"(?:sd_src(?:_no_ratelimit)?|playable_url|browser_native_sd_url)"\s*:\s*"(https?:[^"]+)"/g],
+  ['Preview', /property=["']og:(?:video(?::secure_url|:url)?|image)["']\s+content=["']([^"']+)/gi],
+  ['Photo', /"(?:photo_image|viewer_image|full_image|image)"\s*:\s*\{[^{}]*?"uri"\s*:\s*"(https?:[^"]+)"/g],
+];
+const RAW = /https?:\/\/(?:scontent|video)[\w.-]*\.fbcdn\.net\/[^\s"'<>\\)]+/g;
+const MEDIA_EXT = /\.(mp4|webm|m4v|jpe?g|png|webp|gif)$/i;
+const SMALL = /[_/=,](?:[sp]|c\d+\.\d+\.)?(\d{1,3})x(\d{1,3})(?!\d)/;
+
+function extract(source, { small = false } = {}) {
+  const text = unescapeText(source);
+  const found = new Map();
+
+  const add = (href, label) => {
+    if (!URL.canParse(href)) return;
+    const url = new URL(href);
+    const ext = MEDIA_EXT.exec(url.pathname)?.[1]?.toLowerCase();
+    if (!/^https?:$/.test(url.protocol) || !ext) return;
+    const type = ['mp4', 'webm', 'm4v'].includes(ext) ? 'video' : 'image';
+    const key = url.origin + url.pathname;
+    if (found.has(key)) return;
+    if (type === 'image' && !small) {
+      const m = SMALL.exec(url.pathname + url.search);
+      if (m && Math.max(+m[1], +m[2]) <= 200) return;
+    }
+    if (type === 'video' && url.searchParams.has('bytestart')) label ??= 'Stream part';
+    found.set(key, { url: url.href, type, label: label ?? 'Original', name: url.pathname.split('/').pop() });
+  };
+
+  for (const [label, re] of FIELDS) for (const [, href] of text.matchAll(re)) add(href, label);
+  for (const [href] of text.matchAll(RAW)) add(href);
+  for (const token of text.split(/\s+/)) if (token.startsWith('http')) add(token);
+
+  const rank = { video: 0, image: 1 };
+  return [...found.values()].toSorted((a, b) => rank[a.type] - rank[b.type]);
+}
+
+const describe = ({ type, label }) => ({
+  HD: 'HD video',
+  SD: 'SD video',
+  Preview: `${type === 'video' ? 'Video' : 'Photo'} preview`,
+  'Stream part': 'Video stream part',
+})[label] ?? (type === 'video' ? 'Video' : 'Photo');
+
+/* ---------- network ---------- */
+const PROXIES = [
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(u)}`,
+];
+const VARIANTS = [
+  u => u,
+  u => `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false`,
+  u => u.replace(/^https?:\/\/(?:www\.|web\.)?facebook\.com/i, 'https://m.facebook.com'),
+];
+
+async function findViaLink(link, opts) {
+  const stop = new AbortController();
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]);
+  const targets = [...new Set(VARIANTS.map(v => v(link)))];
+  const attempt = async (proxy, target) => {
+    const res = await fetch(proxy(target), { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(String(res.status));
+    const list = extract(await res.text(), opts);
+    if (!list.length) throw new Error('empty');
+    return list;
+  };
+  try {
+    return await Promise.any(PROXIES.flatMap(p => targets.map(t => attempt(p, t))));
+  } finally {
+    stop.abort();
+  }
+}
+
+async function save(item, { fallback = true } = {}) {
+  try {
+    const res = await fetch(item.url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(String(res.status));
+    const href = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement('a'), { href, download: item.name, hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    return true;
+  } catch {
+    if (fallback) window.open(item.url, '_blank', 'noopener');
+    return false;
+  }
+}
+
+/* ---------- rendering ---------- */
+function makeCard(item) {
+  const li = tpl.content.firstElementChild.cloneNode(true);
+  const thumb = $('.thumb', li);
+  const media = item.type === 'video'
+    ? Object.assign(document.createElement('video'), { src: item.url, controls: true, preload: 'metadata', playsInline: true })
+    : Object.assign(new Image(), { src: item.url, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+  media.addEventListener('error', () => { media.remove(); thumb.dataset.err = 'No preview available'; }, { once: true });
+  thumb.append(media);
+
+  $('use', li).setAttribute('href', item.type === 'video' ? '#i-play' : '#i-image');
+  $('.kind-text', li).textContent = describe(item);
+  Object.assign($('.name', li), { textContent: item.name, title: item.name });
+  $('a', li).href = item.url;
+  $('[data-act="share"]', li).hidden = !CAN_SHARE_FILES;
+  cards.set(li, item);
+  return li;
+}
+
+function show(list) {
+  items = list;
+  results.hidden = false;
+  $('#empty').hidden = list.length > 0;
+  $('#bar').hidden = !list.length;
+  grid.replaceChildren(...list.map(makeCard));
+
+  const g = Object.groupBy(list, i => i.type);
+  $('#count').textContent = [g.video && plural(g.video.length, 'video'), g.image && plural(g.image.length, 'photo')]
+    .filter(Boolean).join(' and ') + ' found';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  results.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ---------- events ---------- */
+const viaLink = () => $('#m-url').checked;
+
+$('#paste').addEventListener('click', async () => {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    const isLink = URL.canParse(text) && !/\s/.test(text);
+    $(isLink ? '#m-url' : '#m-src').checked = true;
+    $(isLink ? '#url' : '#src').value = text;
+    $('#go').click();
+  } catch {
+    toast('Paste was blocked. Press and hold in the box, then choose Paste.');
+  }
+});
+
+$('#go').addEventListener('click', async ({ currentTarget: btn }) => {
+  btn.disabled = true;
+  btn.textContent = 'Finding…';
+  try {
+    const opts = { small: $('#small').checked };
+    if (viaLink()) {
+      const link = $('#url').value.trim();
+      if (!URL.canParse(link)) return toast('Paste a full link that starts with https://.');
+      show(await findViaLink(link, opts));
+    } else {
+      const source = $('#src').value;
+      if (!source.trim()) return toast('Paste the page source first.');
+      show(extract(source, opts));
+    }
+  } catch {
+    toast('No media came back for that link. Facebook may need you signed in. Use Page source instead.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Find media';
+  }
+});
+
+grid.addEventListener('click', async ({ target }) => {
+  const btn = target.closest('button[data-act]');
+  if (!btn) return;
+  const item = cards.get(btn.closest('.card'));
+
+  if (btn.dataset.act === 'copy') {
+    try { await navigator.clipboard.writeText(item.url); toast('Link copied.'); }
+    catch { toast('Copy was blocked. Use Open instead.'); }
+    return;
+  }
+  if (btn.dataset.act === 'share') {
+    btn.disabled = true;
+    try {
+      const blob = await (await fetch(item.url, { credentials: 'omit', referrerPolicy: 'no-referrer' })).blob();
+      await navigator.share({ files: [new File([blob], item.name, { type: blob.type })] });
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Sharing this file was blocked. Use Save instead.');
+    }
+    btn.disabled = false;
+    return;
+  }
+  btn.disabled = true;
+  const ok = await save(item);
+  btn.disabled = false;
+  toast(ok ? `Saved ${item.name}` : 'The browser blocked a direct save, so the file opened in a new tab. Press and hold it, then choose Download.');
+});
+
+async function saveZip() {
+  const { zipSync } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm');
+  const files = {};
+  for (const [i, item] of items.entries()) {
+    const res = await fetch(item.url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(String(res.status));
+    files[`${String(i + 1).padStart(2, '0')}_${item.name}`] = new Uint8Array(await res.arrayBuffer());
+  }
+  const href = URL.createObjectURL(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }));
+  const a = Object.assign(document.createElement('a'), { href, download: 'post-media.zip', hidden: true });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
+$('#all').addEventListener('click', async ({ currentTarget: btn }) => {
+  btn.disabled = true;
+  const zipped = items.length > 1 && await saveZip().then(() => true, () => false);
+  if (zipped) {
+    toast(`Saved ${plural(items.length, 'file')} as post-media.zip.`);
+  } else {
+    let saved = 0;
+    for (const item of items) {
+      if (await save(item, { fallback: false })) saved++;
+      await pause(350);
+    }
+    toast(saved === items.length
+      ? `Saved ${plural(saved, 'file')}.`
+      : `Saved ${saved} of ${items.length}. Use Save on the others to open them in a new tab.`);
+  }
+  btn.disabled = false;
+});
+
+/* ---------- Android: share target and offline shell ---------- */
+const shared = new URLSearchParams(location.search);
+const sharedLink = [shared.get('url'), shared.get('text')].map(v => v?.match(/https?:\/\/\S+/)?.[0]).find(Boolean);
+if (sharedLink) {
+  $('#m-url').checked = true;
+  $('#url').value = sharedLink;
+  history.replaceState(null, '', location.pathname);
+  $('#go').click();
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

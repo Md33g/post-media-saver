@@ -1,0 +1,18 @@
+{
+  "name": "Post media saver",
+  "short_name": "Media saver",
+  "start_url": "./post-media-saver.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f151c",
+  "theme_color": "#2f5bff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "share_target": {
+    "action": "./post-media-saver.html",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}
